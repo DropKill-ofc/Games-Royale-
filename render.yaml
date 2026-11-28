@@ -1,0 +1,27 @@
+# Blueprint do Render: servidor + banco PostgreSQL persistente.
+# Ajuste "plan" conforme sua conta (o PostgreSQL gratuito do Render expira; para dados permanentes use um plano pago).
+services:
+  - type: web
+    name: dropkill
+    runtime: node
+    plan: starter
+    # Ping: escolha no painel do Render a regiao mais proxima dos jogadores (Ohio/Virginia costumam ser as mais proximas do Brasil).
+    # O jogo ja e servido comprimido (Brotli) e com cache (ETag); o WebSocket usa TCP_NODELAY e descarta snapshots velhos em conexao lenta.
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    numInstances: 1            # o jogo mantem as partidas em memoria: uma unica instancia
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dropkill-db
+          property: connectionString
+      - key: OWNER_KEY          # chave para criar a conta dropKILLOFC (veja no painel do Render)
+        generateValue: true
+      - key: MM_WAIT
+        value: "10"
+
+databases:
+  - name: dropkill-db
+    plan: basic-256mb
+    databaseName: dropkill
